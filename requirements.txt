@@ -1,0 +1,11 @@
+mesa>=3.0,<4
+numpy>=1.26
+matplotlib>=3.8
+pillow>=10
+fastapi>=0.110
+uvicorn[standard]>=0.27
+websockets>=12
+# LLM brain için (opsiyonel, sadece --brain llm kullanırken):
+anthropic>=0.40
+# testler:
+pytest>=8

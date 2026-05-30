@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Agent Dünyası — God Mode</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header>
+    <h1>🌍 Agent Dünyası <span class="sub">— ilk insandan çoğalan, god mode</span></h1>
+    <div class="stats" id="stats">
+      <span>adım <b id="s-step">0</b></span>
+      <span>nüfus <b id="s-pop">0</b></span>
+      <span class="green">doğum <b id="s-births">0</b></span>
+      <span class="red">ölüm <b id="s-deaths">0</b></span>
+      <span id="s-status" class="status">bağlanıyor…</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="board">
+      <div class="controls">
+        <button id="btn-play" class="primary">▶ Oynat</button>
+        <button id="btn-step">⏭ Adım</button>
+        <button id="btn-reset">⟳ Reset</button>
+        <label class="speed">Hız
+          <input id="speed" type="range" min="1" max="20" value="4" />
+          <b id="speed-val">4</b>/sn
+        </label>
+      </div>
+
+      <div class="tools" id="tools">
+        <button data-tool="inspect" class="tool active">🔍 İncele</button>
+        <button data-tool="drop_food" class="tool">🌾 Yiyecek</button>
+        <button data-tool="famine" class="tool">🔥 Kıtlık</button>
+        <button data-tool="spawn" class="tool">👶 Doğur</button>
+        <button data-tool="smite" class="tool danger">⚡ Öldür</button>
+      </div>
+
+      <canvas id="canvas" width="640" height="640"></canvas>
+
+      <div class="legend">
+        <span><i class="dot male"></i> erkek</span>
+        <span><i class="dot female"></i> dişi</span>
+        <span><i class="dot child"></i> çocuk (küçük)</span>
+        <span><i class="dot food"></i> yiyecek</span>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <h2>🔍 Agent İnceleme</h2>
+      <p class="hint" id="insp-hint">Bir agent'a tıkla (İncele aracı seçiliyken).</p>
+      <div id="inspector" class="hidden">
+        <div class="row"><span>ID</span><b id="i-id">—</b></div>
+        <div class="row"><span>Cinsiyet</span><b id="i-sex">—</b></div>
+        <div class="row"><span>Yaş</span><b id="i-age">—</b></div>
+        <div class="row"><span>Enerji</span><b id="i-energy">—</b></div>
+        <div class="row"><span>Yetişkin</span><b id="i-adult">—</b></div>
+        <div class="row"><span>Genom</span><b id="i-genome">—</b></div>
+        <div class="row"><span>Ebeveyn</span><b id="i-parents">—</b></div>
+        <div class="row"><span>Çocuklar</span><b id="i-children">—</b></div>
+        <div class="block"><span>Son karar</span>
+          <div id="i-action" class="action">—</div>
+        </div>
+        <div class="block"><span>Anılar</span>
+          <ul id="i-memory" class="memory"></ul>
+        </div>
+        <button id="i-smite" class="danger small">⚡ Bu agent'ı öldür</button>
+      </div>
+    </aside>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
