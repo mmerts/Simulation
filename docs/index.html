@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Agent Dünyası — God Mode (tek dosya)</title>
+<style>
+:root{--bg:#0f1216;--panel:#181d24;--line:#2a313b;--text:#e6e9ee;--muted:#8b97a7;--male:#3b82f6;--female:#e8559b;--green:#2e7d32;--red:#c0392b;--accent:#f0a500}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap;gap:10px}
+h1{font-size:18px;margin:0}h1 .sub{color:var(--muted);font-weight:400;font-size:13px}
+.stats{display:flex;gap:16px;font-size:14px;align-items:center}.stats b{color:#fff}.stats .green b{color:#57d36a}.stats .red b{color:#ff6b5e}
+main{display:flex;gap:20px;padding:20px;align-items:flex-start;flex-wrap:wrap}
+.board{display:flex;flex-direction:column;gap:12px}
+.controls,.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button{background:#222a34;color:var(--text);border:1px solid var(--line);padding:8px 14px;border-radius:8px;cursor:pointer;font-size:14px}
+button:hover{background:#2c3543}button.primary{background:var(--green);border-color:var(--green)}button.danger{border-color:#5a2b2b}button.small{padding:6px 10px;font-size:13px;margin-top:10px}
+.tool.active{outline:2px solid var(--accent);background:#2c3543}
+.speed{margin-left:auto;color:var(--muted);font-size:13px;display:flex;gap:6px;align-items:center}.speed b{color:#fff}
+canvas{border:1px solid var(--line);border-radius:8px;background:#0a0d11;cursor:crosshair}
+.legend{display:flex;gap:16px;color:var(--muted);font-size:13px}
+.legend .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:middle;border:1px solid #000}
+.dot.male{background:var(--male)}.dot.female{background:var(--female)}.dot.child{background:#cbd5e1;width:7px;height:7px}.dot.food{background:var(--green);border-radius:2px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;width:300px;min-height:400px}
+.panel h2{font-size:15px;margin:0 0 10px}.hint{color:var(--muted);font-size:13px}.hidden{display:none}
+.row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}.row span{color:var(--muted)}
+.block{margin-top:12px}.block>span{color:var(--muted);font-size:13px}
+.action{margin-top:4px;padding:8px;background:#11151b;border-radius:6px;font-size:13px}
+.memory{margin:6px 0 0;padding-left:16px;font-size:12px;color:#b9c2cf}.memory li{margin:2px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>🌍 Agent Dünyası <span class="sub">— tek dosya, kurulumsuz · god mode</span></h1>
+  <div class="stats">
+    <span>adım <b id="s-step">0</b></span>
+    <span>nüfus <b id="s-pop">0</b></span>
+    <span class="green">doğum <b id="s-births">0</b></span>
+    <span class="red">ölüm <b id="s-deaths">0</b></span>
+  </div>
+</header>
+<main>
+  <section class="board">
+    <div class="controls">
+      <button id="btn-play" class="primary">▶ Oynat</button>
+      <button id="btn-step">⏭ Adım</button>
+      <button id="btn-reset">⟳ Reset</button>
+      <label class="speed">Hız <input id="speed" type="range" min="1" max="30" value="8" /> <b id="speed-val">8</b>/sn</label>
+    </div>
+    <div class="tools" id="tools">
+      <button data-tool="inspect" class="tool active">🔍 İncele</button>
+      <button data-tool="drop_food" class="tool">🌾 Yiyecek</button>
+      <button data-tool="famine" class="tool">🔥 Kıtlık</button>
+      <button data-tool="spawn" class="tool">👶 Doğur</button>
+      <button data-tool="smite" class="tool danger">⚡ Öldür</button>
+    </div>
+    <canvas id="canvas" width="640" height="640"></canvas>
+    <div class="legend">
+      <span><i class="dot male"></i> erkek</span>
+      <span><i class="dot female"></i> dişi</span>
+      <span><i class="dot child"></i> çocuk</span>
+      <span><i class="dot food"></i> yiyecek</span>
+    </div>
+  </section>
+  <aside class="panel">
+    <h2>🔍 Agent İnceleme</h2>
+    <p class="hint" id="insp-hint">Bir agent'a tıkla (İncele aracı seçiliyken).</p>
+    <div id="inspector" class="hidden">
+      <div class="row"><span>ID</span><b id="i-id">—</b></div>
+      <div class="row"><span>Cinsiyet</span><b id="i-sex">—</b></div>
+      <div class="row"><span>Yaş</span><b id="i-age">—</b></div>
+      <div class="row"><span>Enerji</span><b id="i-energy">—</b></div>
+      <div class="row"><span>Yetişkin</span><b id="i-adult">—</b></div>
+      <div class="row"><span>Genom</span><b id="i-genome">—</b></div>
+      <div class="row"><span>Ebeveyn</span><b id="i-parents">—</b></div>
+      <div class="row"><span>Çocuklar</span><b id="i-children">—</b></div>
+      <div class="block"><span>Son karar</span><div id="i-action" class="action">—</div></div>
+      <div class="block"><span>Anılar</span><ul id="i-memory" class="memory"></ul></div>
+      <button id="i-smite" class="danger small">⚡ Bu agent'ı öldür</button>
+    </div>
+  </aside>
+</main>
+
+<script>
+// ====== Saf-JS simülasyon (Python modelinin birebir taşıması) ======
+const CFG = {
+  width:40, height:40, torus:true, founders:6, vision:4,
+  maturityAge:14, fertilityMax:55, reproEnergy:60, reproCost:30, reproCooldown:6,
+  childEnergy:35, mutation:0.05, metabolism:1.6, moveCost:0.4, maxEnergy:120,
+  lifespan:70, deathAgeProb:0.04, foodMax:1, foodRegrowth:0.04, foodInit:0.5,
+  gather:1, foodEnergy:22,
+};
+const SEX=["M","F"]; const sign=v=>(v>0)-(v<0);
+function tdelta(a,b,size,torus){let d=b-a;if(torus){if(d>size/2)d-=size;else if(d<-size/2)d+=size;}return d;}
+function cheb(ax,ay,bx,by,c){return Math.max(Math.abs(tdelta(ax,bx,c.width,c.torus)),Math.abs(tdelta(ay,by,c.height,c.torus)));}
+
+class Agent{
+  constructor(w,id,sex,age,energy,genome,parents){this.w=w;this.id=id;this.sex=sex;this.age=age;this.energy=energy;
+    this.genome=genome;this.parents=parents;this.children=[];this.partners=new Set();this.mem=[];this.alive=true;
+    this.lastBirth=-9999;this.lastAction="REST";this.lastReason=parents?"yeni doğdu":"kurucu";this.x=0;this.y=0;}
+  get cfg(){return this.w.cfg;}
+  get adult(){return this.age>=this.cfg.maturityAge;}
+  get hungry(){return this.energy<0.5*this.cfg.maxEnergy;}
+  get lifespanEff(){return this.cfg.lifespan*(0.8+0.4*(this.genome.vitality??0.5));}
+  remember(t){this.mem.push(`[t${this.w.step}] ${t}`);if(this.mem.length>8)this.mem.shift();}
+  fertile(){const c=this.cfg;return this.adult&&this.age<=c.fertilityMax&&this.energy>=c.reproEnergy&&(this.w.step-this.lastBirth)>=c.reproCooldown;}
+  canMate(o){return this.fertile()&&o.fertile()&&this.sex!==o.sex;}
+
+  step(){
+    if(!this.alive)return;const c=this.cfg,w=this.w;
+    this.age++;this.energy-=c.metabolism;
+    if(this.energy<=0)return this.die("açlık");
+    if(this.age>this.lifespanEff&&Math.random()<c.deathAgeProb)return this.die("yaşlılık");
+    const p=this.perceive();const a=this.decide(p);this.act(a,p);
+  }
+  perceive(){
+    const w=this.w,c=this.cfg;let foods=[],mates=[],nF=null,nM=null;
+    for(let dx=-c.vision;dx<=c.vision;dx++)for(let dy=-c.vision;dy<=c.vision;dy++){
+      if(dx===0&&dy===0)continue;let cx=this.x+dx,cy=this.y+dy;
+      if(c.torus){cx=(cx+c.width)%c.width;cy=(cy+c.height)%c.height;}else if(cx<0||cy<0||cx>=c.width||cy>=c.height)continue;
+      const amt=w.food[cx*c.height+cy];const d=Math.max(Math.abs(dx),Math.abs(dy));
+      if(amt>0.05){const f={x:cx,y:cy,d};foods.push(f);if(!nF||d<nF.d)nF=f;}
+    }
+    for(const o of w.agents.values()){if(o===this||!o.alive)continue;const d=cheb(this.x,this.y,o.x,o.y,c);if(d>c.vision)continue;
+      const m={a:o,d,canMate:this.canMate(o)};mates.push(m);if(m.canMate&&(!nM||d<nM.d))nM=m;}
+    return {foodHere:w.food[this.x*c.height+this.y],nearestFood:nF,nearestMate:nM,mates,hungry:this.hungry};
+  }
+  decide(p){
+    if(p.hungry&&p.foodHere>0.05)return{t:"GATHER",r:"acıktım, buradaki yiyeceği yiyorum"};
+    if(p.hungry&&p.nearestFood)return{t:"MOVE",tx:p.nearestFood.x,ty:p.nearestFood.y,r:"yiyecek arıyorum"};
+    if(this.adult&&!p.hungry){
+      const adj=p.mates.filter(m=>m.canMate&&m.d<=1);
+      if(adj.length)return{t:"REPRODUCE",id:adj[0].a.id,r:"eş yanımda, yavru yapıyoruz"};
+      if(p.nearestMate)return{t:"SEEK",tx:p.nearestMate.a.x,ty:p.nearestMate.a.y,r:"eş arıyorum"};
+    }
+    if(Math.random()<0.65){const c=this.cfg;const dx=[-1,0,1][Math.floor(Math.random()*3)],dy=[-1,0,1][Math.floor(Math.random()*3)];
+      return{t:"MOVE",tx:this.x+dx,ty:this.y+dy,r:"keşfe çıkıyorum"};}
+    return{t:"REST",r:"dinleniyorum"};
+  }
+  act(a,p){
+    this.lastAction=a.t;this.lastReason=a.r;const c=this.cfg,w=this.w;
+    if(a.t==="GATHER"){const i=this.x*c.height+this.y;const take=Math.min(w.food[i],c.gather);if(take>0){w.food[i]-=take;this.energy=Math.min(c.maxEnergy,this.energy+take*c.foodEnergy);this.remember(`${take.toFixed(1)} yiyecek yedim`);}}
+    else if(a.t==="MOVE"||a.t==="SEEK"){const sx=sign(tdelta(this.x,a.tx,c.width,c.torus)),sy=sign(tdelta(this.y,a.ty,c.height,c.torus));this.moveBy(sx,sy);}
+    else if(a.t==="REPRODUCE"){this.tryRepro(a.id);}
+  }
+  moveBy(sx,sy){if(!sx&&!sy)return;const c=this.cfg;let nx=this.x+sx,ny=this.y+sy;
+    if(c.torus){nx=(nx+c.width)%c.width;ny=(ny+c.height)%c.height;}else{nx=Math.max(0,Math.min(c.width-1,nx));ny=Math.max(0,Math.min(c.height-1,ny));}
+    this.x=nx;this.y=ny;this.energy-=c.moveCost;}
+  tryRepro(id){const o=this.w.agents.get(id);if(!o||!o.alive||!this.fertile()||!this.canMate(o))return;
+    if(cheb(this.x,this.y,o.x,o.y,this.cfg)>1)return;
+    const c=this.cfg;this.energy-=c.reproCost;o.energy-=c.reproCost;this.lastBirth=o.lastBirth=this.w.step;
+    this.partners.add(o.id);o.partners.add(this.id);this.w.queueBirth(this,o);this.remember(`${o.id} ile yavru yaptım`);}
+  die(r){this.alive=false;this.lastAction="DIE";this.lastReason=r;this.w.queueDeath(this);}
+}
+
+class World{
+  constructor(cfg){this.cfg=cfg;this.reset();}
+  reset(){const c=this.cfg;this.step=0;this.nextId=1;this.agents=new Map();this.births=0;this.deaths=0;
+    this.food=new Float32Array(c.width*c.height);for(let i=0;i<this.food.length;i++)this.food[i]=Math.random()*c.foodMax*(c.foodInit/0.5);
+    this.birthQ=[];this.deathQ=[];
+    for(let i=0;i<c.founders;i++)this.create(Math.floor(Math.random()*c.width),Math.floor(Math.random()*c.height),SEX[i%2],c.maturityAge+Math.floor(Math.random()*6),c.maxEnergy*0.8,this.randGenome());}
+  randGenome(){return{vitality:Math.random(),wanderlust:Math.random()};}
+  create(x,y,sex,age,energy,genome,parents=null){const a=new Agent(this,this.nextId++,sex,age,energy,genome,parents);a.x=x;a.y=y;this.agents.set(a.id,a);return a;}
+  queueBirth(p1,p2){this.birthQ.push([p1,p2]);}queueDeath(a){this.deathQ.push(a);}
+  tick(){const c=this.cfg;
+    for(let i=0;i<this.food.length;i++){this.food[i]+=c.foodRegrowth*c.foodMax*(1-this.food[i]/c.foodMax);if(this.food[i]>c.foodMax)this.food[i]=c.foodMax;if(this.food[i]<0)this.food[i]=0;}
+    const order=[...this.agents.values()];for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+    for(const a of order)a.step();
+    for(const [p1,p2] of this.birthQ){const g=this.inherit(p1,p2);const cells=this.neigh(p1.x,p1.y);const[bx,by]=cells[Math.floor(Math.random()*cells.length)];
+      const ch=this.create(bx,by,SEX[Math.floor(Math.random()*2)],0,c.childEnergy,g,[p1.id,p2?p2.id:p1.id]);p1.children.push(ch.id);if(p2)p2.children.push(ch.id);this.births++;}
+    this.birthQ=[];
+    for(const a of this.deathQ){this.agents.delete(a.id);this.deaths++;}this.deathQ=[];
+    this.step++;}
+  inherit(p1,p2){const c=this.cfg,g={};for(const k of new Set([...Object.keys(p1.genome),...Object.keys(p2?p2.genome:p1.genome)])){
+    let b=(p1.genome[k]+( p2?p2.genome[k]:p1.genome[k]))/2 + (Math.random()*2-1)*c.mutation;g[k]=Math.max(0,Math.min(1,b));}return g;}
+  neigh(x,y){const c=this.cfg,out=[];for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){let nx=x+dx,ny=y+dy;
+    if(c.torus){nx=(nx+c.width)%c.width;ny=(ny+c.height)%c.height;}else if(nx<0||ny<0||nx>=c.width||ny>=c.height)continue;out.push([nx,ny]);}return out;}
+  // god
+  disk(x,y,r,fn){const c=this.cfg;for(let dx=-r;dx<=r;dx++)for(let dy=-r;dy<=r;dy++){if(dx*dx+dy*dy>r*r)continue;let cx=x+dx,cy=y+dy;
+    if(c.torus){cx=(cx+c.width)%c.width;cy=(cy+c.height)%c.height;}else if(cx<0||cy<0||cx>=c.width||cy>=c.height)continue;fn(cx*c.height+cy);}}
+  dropFood(x,y,r=2){this.disk(x,y,r,i=>this.food[i]=this.cfg.foodMax);}
+  famine(x,y,r=4){this.disk(x,y,r,i=>this.food[i]=0);}
+  spawn(x,y){return this.create(x,y,SEX[Math.floor(Math.random()*2)],this.cfg.maturityAge+2,this.cfg.maxEnergy*0.9,this.randGenome()).id;}
+  smite(id){if(this.agents.delete(id)){this.deaths++;return true;}return false;}
+}
+
+// ====== Render + kontroller ======
+const world=new World(CFG);
+const canvas=document.getElementById("canvas"),ctx=canvas.getContext("2d");
+let paused=true,sps=8,activeTool="inspect",selectedId=null,acc=0,last=performance.now();
+
+function loop(now){requestAnimationFrame(loop);const dt=(now-last)/1000;last=now;
+  if(!paused){acc+=dt;const stepDt=1/sps;while(acc>=stepDt){world.tick();acc-=stepDt;if(world.agents.size===0){paused=true;break;}}}
+  draw();updateStats();
+}
+function updateStats(){document.getElementById("s-step").textContent=world.step;document.getElementById("s-pop").textContent=world.agents.size;
+  document.getElementById("s-births").textContent=world.births;document.getElementById("s-deaths").textContent=world.deaths;
+  document.getElementById("btn-play").textContent=paused?"▶ Oynat":"⏸ Duraklat";
+  if(selectedId!==null){const a=world.agents.get(selectedId);if(a)renderInspector(a);else{selectedId=null;hideInsp();}}}
+function draw(){const c=CFG,cw=canvas.width/c.width,ch=canvas.height/c.height;ctx.clearRect(0,0,canvas.width,canvas.height);
+  for(let x=0;x<c.width;x++)for(let y=0;y<c.height;y++){const v=world.food[x*c.height+y];if(v<=0.02)continue;
+    ctx.fillStyle=`rgba(46,125,50,${0.12+0.6*v})`;ctx.fillRect(x*cw,y*ch,cw,ch);}
+  for(const a of world.agents.values()){const px=(a.x+0.5)*cw,py=(a.y+0.5)*ch,r=Math.max(2.5,Math.min(7,2.5+a.age*0.09));
+    ctx.beginPath();ctx.arc(px,py,r,0,7);ctx.fillStyle=a.sex==="M"?"#3b82f6":"#e8559b";ctx.fill();ctx.lineWidth=0.6;ctx.strokeStyle="#000";ctx.stroke();
+    if(a.id===selectedId){ctx.beginPath();ctx.arc(px,py,r+3,0,7);ctx.strokeStyle="#f0a500";ctx.lineWidth=2;ctx.stroke();}}}
+function cellFrom(ev){const rect=canvas.getBoundingClientRect();const c=CFG;
+  let x=Math.floor((ev.clientX-rect.left)/rect.width*c.width),y=Math.floor((ev.clientY-rect.top)/rect.height*c.height);
+  return{x:Math.max(0,Math.min(c.width-1,x)),y:Math.max(0,Math.min(c.height-1,y))};}
+function nearest(x,y){let best=null,bd=4;for(const a of world.agents.values()){const d=Math.abs(a.x-x)+Math.abs(a.y-y);if(d<bd){bd=d;best=a;}}return best;}
+canvas.addEventListener("click",ev=>{const{x,y}=cellFrom(ev);
+  if(activeTool==="drop_food")world.dropFood(x,y);else if(activeTool==="famine")world.famine(x,y);
+  else if(activeTool==="spawn")world.spawn(x,y);else if(activeTool==="smite"){const a=nearest(x,y);if(a)world.smite(a.id);}
+  else if(activeTool==="inspect"){const a=nearest(x,y);if(a){selectedId=a.id;renderInspector(a);}}});
+document.getElementById("btn-play").onclick=()=>paused=!paused;
+document.getElementById("btn-step").onclick=()=>{world.tick();};
+document.getElementById("btn-reset").onclick=()=>{world.reset();selectedId=null;hideInsp();};
+const sp=document.getElementById("speed");sp.oninput=()=>{sps=+sp.value;document.getElementById("speed-val").textContent=sp.value;};
+document.querySelectorAll(".tool").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tool").forEach(x=>x.classList.remove("active"));b.classList.add("active");activeTool=b.dataset.tool;});
+document.getElementById("i-smite").onclick=()=>{if(selectedId!==null){world.smite(selectedId);selectedId=null;hideInsp();}};
+function hideInsp(){document.getElementById("inspector").classList.add("hidden");document.getElementById("insp-hint").classList.remove("hidden");}
+function renderInspector(a){document.getElementById("insp-hint").classList.add("hidden");document.getElementById("inspector").classList.remove("hidden");
+  const s=(id,v)=>document.getElementById(id).textContent=v;s("i-id",a.id);s("i-sex",a.sex==="M"?"erkek ♂":"dişi ♀");s("i-age",a.age);
+  s("i-energy",a.energy.toFixed(1));s("i-adult",a.adult?"evet":"hayır (çocuk)");
+  s("i-genome",Object.entries(a.genome).map(([k,v])=>`${k}:${v.toFixed(2)}`).join("  "));
+  s("i-parents",a.parents?a.parents.join(" & "):"kurucu");s("i-children",a.children.length?a.children.join(", "):"yok");
+  document.getElementById("i-action").textContent=`${a.lastAction} — ${a.lastReason}`;
+  const mem=document.getElementById("i-memory");mem.innerHTML="";a.mem.slice().reverse().forEach(m=>{const li=document.createElement("li");li.textContent=m;mem.appendChild(li);});}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
